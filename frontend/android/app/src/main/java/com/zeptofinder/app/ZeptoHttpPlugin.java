@@ -80,7 +80,19 @@ public class ZeptoHttpPlugin extends Plugin {
         c.newCall(rb.build()).enqueue(new Callback() {
             @Override
             public void onFailure(Call callX, IOException e) {
-                call.reject("request failed: " + e.getMessage(), e);
+                StringBuilder detail = new StringBuilder("request failed for ")
+                        .append(callX.request().url().host()).append(": ");
+                Throwable cause = e;
+                int depth = 0;
+                while (cause != null && depth < 6) {
+                    if (depth > 0) detail.append(" | caused by: ");
+                    detail.append(cause.getClass().getSimpleName())
+                            .append(": ")
+                            .append(cause.getMessage() == null ? "(no message)" : cause.getMessage());
+                    cause = cause.getCause();
+                    depth++;
+                }
+                call.reject(detail.toString(), e);
             }
 
             @Override
