@@ -95,11 +95,18 @@ export class ZeptoClient {
           headers: { Accept: "text/html" },
         })
       }
-      // A blocked IP answers 403/429 here. Raise ZeptoError (not a raw network
-      // error) so callers' `catch (ZeptoError)` degrades gracefully.
+      // Record what the edge actually returned. A non-200 status (including
+      // 202) is not sufficient evidence that the IP is blocked; preserve a
+      // short response excerpt so the user can distinguish a challenge page,
+      // redirect/edge response, and a genuine service error.
       if (resp.status !== 200) {
+        const contentType = resp.headers["content-type"] ?? "unknown"
+        const cookieNames = resp.setCookies
+          .map((cookie) => cookie.split(";", 1)[0]?.split("=", 1)[0]?.trim())
+          .filter(Boolean)
+        const bodyExcerpt = resp.body.replace(/\\s+/g, " ").slice(0, 500)
         throw new ZeptoError(
-          `handshake blocked: HTTP ${resp.status} — this IP is likely flagged by Zepto`
+          `handshake response: HTTP ${resp.status}; URL ${resp.finalUrl}; content-type ${contentType}; cookies [${cookieNames.join(", ") || "none"}]; body: ${bodyExcerpt || "(empty)"}`
         )
       }
       if (!this.jar.get("session_id")) {
