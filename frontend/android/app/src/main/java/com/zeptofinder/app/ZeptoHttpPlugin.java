@@ -1,5 +1,16 @@
 package com.zeptofinder.app;
 
+import android.app.Dialog;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -23,13 +34,9 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /**
- * The native half of the on-device Zepto engine's HTTP bridge.
- *
- * Deliberately STATELESS — no CookieJar. The TypeScript ZeptoClient owns all
- * cookie state (session_id, XSRF-TOKEN, serviceability, user_position). This is
- * the whole point of the plugin: a native request bypasses browser CORS and,
- * unlike WebView JS, can read Set-Cookie response headers — which the
- * serviceability sweep depends on.
+ * Native HTTP bridge plus a user-visible, embedded Zepto browser fallback.
+ * The browser view is interactive and executes the site's JavaScript challenge;
+ * it does not export browser cookies or bypass the site's access controls.
  */
 @CapacitorPlugin(name = "ZeptoHttp")
 public class ZeptoHttpPlugin extends Plugin {
@@ -43,6 +50,73 @@ public class ZeptoHttpPlugin extends Plugin {
             .followRedirects(true)
             .followSslRedirects(true)
             .build();
+
+    private static boolean isAllowedZeptoUrl(Uri uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return false;
+        String host = uri.getHost();
+        if (host == null) return false;
+        host = host.toLowerCase();
+        return host.equals("zepto.com") || host.endsWith(".zepto.com")
+                || host.equals("zeptonow.com") || host.endsWith(".zeptonow.com");
+    }
+
+    /**
+     * Opens the supplied Zepto page in a native Android WebView dialog.
+     * The user can interact with the site and complete any verification there.
+     * Cookies remain in Android WebView's own cookie store and are deliberately
+     * not copied into the API client's OkHttp session.
+     */
+    @PluginMethod
+    public void openZeptoPage(PluginCall call) {
+        String target = call.getString("url");
+        Uri initial = target == null ? null : Uri.parse(target);
+        if (!isAllowedZeptoUrl(initial)) {
+            call.reject("Only HTTPS Zepto pages can be opened");
+            return;
+        }
+
+        getActivity().runOnUiThread(() -> {
+            Dialog dialog = new Dialog(getActivity());
+            LinearLayout root = new LinearLayout(getActivity());
+            root.setOrientation(LinearLayout.VERTICAL);
+
+            Button close = new Button(getActivity());
+            close.setText("Back to Zepto Finder");
+            root.addView(close, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            WebView web = new WebView(getActivity());
+            WebSettings settings = web.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            web.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    return !isAllowedZeptoUrl(request.getUrl());
+                }
+            });
+            root.addView(web, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            close.setOnClickListener(v -> dialog.dismiss());
+            dialog.setContentView(root);
+            dialog.setOnDismissListener(ignored -> {
+                String finalUrl = web.getUrl();
+                web.stopLoading();
+                web.destroy();
+                JSObject result = new JSObject();
+                result.put("url", finalUrl == null ? target : finalUrl);
+                call.resolve(result);
+            });
+            dialog.show();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setLayout(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT);
+            }
+            web.loadUrl(target);
+        });
+    }
 
     @PluginMethod
     public void request(PluginCall call) {
