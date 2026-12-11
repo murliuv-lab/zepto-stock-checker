@@ -85,6 +85,7 @@ import {
 } from "@/components/results-list"
 import { ResultsMap } from "@/components/results-map"
 import { useSearch } from "@/hooks/use-search"
+import { openZeptoPage } from "@/lib/zepto/native-bridge"
 import {
   getConfig,
   getToken,
@@ -528,9 +529,29 @@ export function App() {
                     </InputGroupAddon>
                   </InputGroup>
                   {resolveError && (
-                    <FieldDescription className="text-destructive">
-                      {resolveError}
-                    </FieldDescription>
+                    <div className="flex flex-col items-start gap-2">
+                      <FieldDescription className="text-destructive">
+                        {resolveError}
+                      </FieldDescription>
+                      {linkText.trim() && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            void openZeptoPage(linkText.trim()).catch((error) =>
+                              toast.error(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Couldn't open Zepto in the embedded browser."
+                              )
+                            )
+                          }
+                        >
+                          Open in embedded Zepto browser
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </Field>
 
