@@ -32,11 +32,15 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # GitHub's Ubuntu runner already includes Android command-line tools.
-      # Avoid setup-android, which tries to install the retired "tools" package.
+      # Install command-line tools only. An empty packages list avoids the
+      # retired SDK "tools" package that caused the previous setup failure.
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install and build frontend
