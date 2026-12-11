@@ -1,9 +1,5 @@
-// The native side of the HTTP bridge. `ZeptoHttp` is a small custom Capacitor
-// plugin (see android/app/.../ZeptoHttpPlugin.kt) backed by OkHttp with NO
-// cookie jar — cookies are owned in TS. This is what dodges browser CORS and,
-// critically, lets us read Set-Cookie response headers the WebView can't.
-
-import { registerPlugin } from "@capacitor/core"
+// Native Android HTTP bridge and embedded Zepto browser fallback.
+import { Capacitor, registerPlugin } from "@capacitor/core"
 
 import type { BridgeRequest, BridgeResponse, HttpBridge } from "./http-bridge"
 
@@ -23,6 +19,7 @@ interface ZeptoHttpPlugin {
     body?: string
     followRedirects?: boolean
   }): Promise<NativeResponse>
+  openZeptoPage(options: { url: string }): Promise<{ url: string }>
 }
 
 const ZeptoHttp = registerPlugin<ZeptoHttpPlugin>("ZeptoHttp")
@@ -44,4 +41,13 @@ export class NativeHttpBridge implements HttpBridge {
       finalUrl: res.url ?? req.url,
     }
   }
+}
+
+/** Open a Zepto HTTPS page in the app's interactive Android WebView. */
+export async function openZeptoPage(url: string): Promise<void> {
+  if (Capacitor.getPlatform() === "android") {
+    await ZeptoHttp.openZeptoPage({ url })
+    return
+  }
+  window.open(url, "_blank", "noopener,noreferrer")
 }
