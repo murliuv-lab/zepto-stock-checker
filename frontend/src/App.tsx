@@ -74,6 +74,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { LocationSearch } from "@/components/location-search"
+import { MultiAreaScan } from "@/components/multi-area-scan"
 import { ThemeToggle } from "@/components/theme-toggle"
 import {
   ResultsList,
@@ -673,6 +674,10 @@ export function App() {
                   </FieldGroup>
                 </CardContent>
               </Card>
+            )}
+
+            {resolved && (
+              <MultiAreaScan pvid={resolved.pvid} productName={product?.name ?? "Selected product"} />
             )}
 
             {state.error && (
