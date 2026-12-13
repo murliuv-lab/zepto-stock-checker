@@ -144,7 +144,7 @@ function StepBadge({ n, done }: { n: number; done?: boolean }) {
 }
 
 export function App() {
-  const [linkText, setLinkText] = useState("")
+  const [linkText, setLinkText] = useState("https://www.zepto.com/pn/sony-ps5-digital-edition-fortnite-flowering-chaos-bundle/pvid/a99571c1-9e4b-4ea4-a88d-7e392bde0577?marketplaceType=SUPER_SAVER")
   const [resolving, setResolving] = useState(false)
   const [resolveError, setResolveError] = useState<string | null>(null)
   const [resolved, setResolved] = useState<ResolveResponse | null>(null)
