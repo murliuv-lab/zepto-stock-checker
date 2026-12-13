@@ -75,7 +75,7 @@ export function MultiAreaScan({ pvid, productName }: Props) {
               controllerRef.current = null
               resolve()
             }
-            controllerRef.current = search(
+            const active = search(
               { pvid, lat: location.lat, lng: location.lng, radiusKm: 3, force: true },
               (event) => {
                 if (cancelRef.current) {
@@ -97,6 +97,12 @@ export function MultiAreaScan({ pvid, productName }: Props) {
                 }
               }
             )
+            controllerRef.current = {
+              cancel: () => {
+                active.cancel()
+                finish()
+              },
+            }
           })
         } catch (error) {
           setResults((prev) => prev.map((row) => row.area === area
@@ -114,7 +120,6 @@ export function MultiAreaScan({ pvid, productName }: Props) {
   function cancelScan() {
     cancelRef.current = true
     controllerRef.current?.cancel()
-    setRunning(false)
     setCurrentArea("")
   }
 
