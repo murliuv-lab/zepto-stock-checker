@@ -49,7 +49,7 @@ export function MultiAreaScan({ pvid, productName }: Props) {
   }, [])
 
   async function runScan() {
-    const areas = [...new Set(areasText.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean))]
+    const areas = [...new Set(areasText.split(/[\n;]+/).map((s) => s.trim()).filter(Boolean))]
     if (!areas.length || running) return
     if (areas.length > 30) {
       setResults([{ area: "Input", status: "error", inStock: [], storesChecked: 0, message: "Please scan at most 30 areas per run to keep requests low-volume." }])
